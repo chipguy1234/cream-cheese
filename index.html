@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Etzel Exam 2 Simulator - Endocrine/Metabolic/Hepato/Neuro</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: #f0f2f5;
+    color: #1a1a1a;
+    line-height: 1.5;
+    padding: 20px;
+  }
+  .container { max-width: 820px; margin: 0 auto; }
+  header {
+    background: #1e3a5f;
+    color: white;
+    padding: 20px 24px;
+    border-radius: 8px 8px 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  header h1 { font-size: 18px; }
+  .stats { font-size: 14px; opacity: 0.95; }
+  .progress-bar {
+    height: 6px;
+    background: #d1d5db;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #2563eb;
+    transition: width 0.3s;
+  }
+  .card {
+    background: white;
+    padding: 28px;
+    border-radius: 0 0 8px 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .qnum { font-size: 13px; color: #6b7280; font-weight: 600; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .qtext { font-size: 17px; font-weight: 500; margin-bottom: 20px; white-space: pre-wrap; }
+  .options { display: flex; flex-direction: column; gap: 10px; }
+  .option {
+    padding: 14px 16px;
+    border: 2px solid #e5e7eb;
+    border-radius: 6px;
+    cursor: pointer;
+    background: white;
+    text-align: left;
+    font-size: 15px;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .option:hover:not(:disabled) { border-color: #2563eb; background: #eff6ff; }
+  .option:disabled { cursor: default; }
+  .option.correct { border-color: #10b981; background: #d1fae5; color: #065f46; font-weight: 600; }
+  .option.incorrect { border-color: #ef4444; background: #fee2e2; color: #991b1b; }
+  .option.reveal { border-color: #10b981; background: #d1fae5; color: #065f46; font-weight: 600; }
+  .feedback {
+    margin-top: 18px;
+    padding: 16px;
+    border-radius: 6px;
+    border-left: 4px solid;
+    font-size: 14.5px;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.right { background: #ecfdf5; border-color: #10b981; }
+  .feedback.wrong { background: #fef2f2; border-color: #ef4444; }
+  .feedback-title { font-weight: 700; margin-bottom: 6px; font-size: 15px; }
+  .feedback-expl { color: #374151; }
+  .nav {
+    margin-top: 24px;
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  button.nav-btn {
+    padding: 11px 22px;
+    border: none;
+    border-radius: 6px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .prev { background: #e5e7eb; color: #374151; }
+  .prev:hover:not(:disabled) { background: #d1d5db; }
+  .next { background: #2563eb; color: white; }
+  .next:hover:not(:disabled) { background: #1d4ed8; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .finish-screen { text-align: center; padding: 40px 20px; }
+  .finish-screen h2 { font-size: 28px; margin-bottom: 12px; color: #1e3a5f; }
+  .score { font-size: 48px; font-weight: 700; color: #2563eb; margin: 20px 0; }
+  .restart {
+    background: #2563eb;
+    color: white;
+    padding: 12px 28px;
+    border: none;
+    border-radius: 6px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 16px;
+  }
+  .ranking-instr { font-size: 13px; color: #6b7280; margin-bottom: 10px; font-style: italic; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Etzel Exam 2 — Endo / Metabolic / Hepato / Neuro</h1>
+    <div class="stats" id="stats">Q 1 / 48 · Score: 0</div>
+  </header>
+  <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+  <div class="card" id="card"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    q: "Which of the following is most likely to result in hypoglycemia in diabetic patients?",
+    opts: ["Lispro insulin", "Metformin", "Glipizide", "Semaglutide"],
+    ans: 0,
+    expl: "Lispro is a rapid-acting insulin — insulins (especially rapid-acting) carry the highest hypoglycemia risk. Metformin and semaglutide (GLP-1 agonist) have low hypoglycemia risk. Glipizide is a sulfonylurea (does cause hypoglycemia) but insulin risk is greater."
+  },
+  {
+    q: "Which of the following is Least likely to result in hypoglycemia in diabetic patients?",
+    opts: ["Human insulin", "Metformin", "Glyburide", "Semaglutide"],
+    ans: 1,
+    expl: "Metformin does not cause hypoglycemia as monotherapy — it reduces hepatic glucose output without stimulating insulin release. Human insulin and glyburide (sulfonylurea) both cause hypoglycemia; semaglutide is low-risk but metformin is the classic answer."
+  },
+  {
+    q: "Which of the following atypicals is associated with the highest incidence of weight gain?",
+    opts: ["Sertraline", "Paroxetine", "Fluoxetine", "Amitriptyline"],
+    ans: 1,
+    expl: "Paroxetine — occurs in ~1/4 of patients. Among SSRIs, paroxetine is the notorious outlier for weight gain. (Amitriptyline is a TCA, not an atypical.)"
+  },
+  {
+    q: "Which of the following is associated with the least weight gain?",
+    opts: ["Diphenhydramine", "Cetirizine", "Fexofenadine", "Loratadine"],
+    ans: 2,
+    expl: "Etzel flagged this as a bad question. Diphenhydramine causes the most weight gain; cetirizine has the most CNS effects of the 2nd-gens. Fexofenadine or loratadine are both acceptable — fexofenadine is typically cited as least sedating/least weight gain."
+  },
+  {
+    q: "Prolonged use of teriparatide is avoided because of its development with",
+    opts: ["Osteoporosis", "Hepatotoxicity", "Osteosarcomas", "Hyperglycemia"],
+    ans: 2,
+    expl: "Osteosarcoma — black box warning. Duration limited to 2 years lifetime."
+  },
+  {
+    q: "Use of this vitamin is discouraged in diabetes as its use is associated with hyperglycemia",
+    opts: ["Pyridoxine", "Vitamin A", "Niacin", "Vitamin D"],
+    ans: 2,
+    expl: "Niacin — promotes gluconeogenesis and worsens glycemic control."
+  },
+  {
+    q: "Which antipsychotic is most commonly associated with hyperglycemia and weight gain?",
+    opts: ["Haloperidol", "Olanzapine", "Aripiprazole", "Risperidone"],
+    ans: 1,
+    expl: "Olanzapine is the worst offender for metabolic effects. Aripiprazole is the safest."
+  },
+  {
+    q: "Which of the following is not consistent with hypothyroidism?",
+    opts: ["Constipation", "Alopecia", "Heat intolerance", "Bradycardia"],
+    ans: 2,
+    expl: "Heat intolerance is HYPERthyroidism. Hypothyroid = slow metabolism → cold intolerance, constipation, bradycardia, hair loss."
+  },
+  {
+    q: "Which of the following is associated with hypothyroidism?",
+    opts: ["RCM (radiocontrast media)", "Amiodarone", "Iodinated glycerin expectorants", "Interferons", "All of the above"],
+    ans: 4,
+    expl: "All of the above. First three contain iodine (Wolff-Chaikoff effect). Interferons are most known to cause autoimmune thyroiditis."
+  },
+  {
+    q: "Which is not consistent with drug-induced hyperthyroidism?",
+    opts: ["Tachycardia", "Exophthalmos", "Cold intolerance", "Weight loss"],
+    ans: 2,
+    expl: "Cold intolerance = hypothyroid. Hyper = heat intolerance, tachycardia, weight loss, exophthalmos."
+  },
+  {
+    q: "Patients who develop symptomatic hyperprolactinemia can be treated with",
+    opts: ["Chlorpromazine", "Bromocriptine", "Denosumab", "Zoledronic acid"],
+    ans: 1,
+    expl: "Bromocriptine — dopamine agonist, suppresses prolactin. Chlorpromazine CAUSES hyperprolactinemia. Denosumab/zoledronic acid are for bone loss."
+  },
+  {
+    q: "Rank anticonvulsants from highest to lowest in weight gain: Valproic acid, Carbamazepine, Topiramate. Which ordering is correct?",
+    opts: [
+      "Valproic acid > Carbamazepine > Topiramate",
+      "Carbamazepine > Valproic acid > Topiramate",
+      "Topiramate > Valproic acid > Carbamazepine",
+      "Carbamazepine > Topiramate > Valproic acid"
+    ],
+    ans: 1,
+    expl: "Carbamazepine > Valproic acid > (gabapentin if listed) > Topiramate. Carbamazepine causes significant sodium/water retention. Topiramate actually causes weight LOSS."
+  },
+  {
+    q: "Which of the following is most likely to increase blood glucose levels?",
+    opts: ["Prednisone", "Methylprednisolone", "Dexamethasone", "Fludrocortisone"],
+    ans: 2,
+    expl: "Dexamethasone — highest glucocorticoid potency → greatest hyperglycemia effect. Fludrocortisone is primarily mineralocorticoid."
+  },
+  {
+    q: "Which of the following is least likely to increase blood glucose levels?",
+    opts: ["Beclomethasone", "Hydrocortisone", "Prednisone", "Fludrocortisone"],
+    ans: 0,
+    expl: "Beclomethasone — inhaled/topical corticosteroid with minimal systemic absorption."
+  },
+  {
+    q: "Least sodium and water retention is associated with",
+    opts: ["Prednisone", "Fludrocortisone", "Dexamethasone", "Methylprednisolone"],
+    ans: 2,
+    expl: "Dexamethasone has essentially no mineralocorticoid activity. Fludrocortisone is the most (pure mineralocorticoid)."
+  },
+  {
+    q: "Long term use of this agent may result in nephrogenic diabetes insipidus",
+    opts: ["Valproic acid", "Carbamazepine", "HCTZ", "Lithium"],
+    ans: 3,
+    expl: "Lithium — classic cause of nephrogenic DI by antagonizing ADH at collecting ducts."
+  },
+  {
+    q: "Following is not associated with the development of hyponatremia due to SIADH",
+    opts: ["Carbamazepine", "Sertraline", "Tolvaptan"],
+    ans: 2,
+    expl: "Tolvaptan TREATS SIADH (vaptan = vasopressin receptor antagonist). Carbamazepine and SSRIs cause SIADH."
+  },
+  {
+    q: "Which of the following antidepressants is least likely associated with weight gain?",
+    opts: ["Imipramine", "Amitriptyline", "Sertraline", "Paroxetine"],
+    ans: 2,
+    expl: "Sertraline — atypicals (SSRIs) are least likely EXCEPT paroxetine. TCAs (imipramine, amitriptyline) cause dose-dependent weight gain."
+  },
+  {
+    q: "Which antipsychotic is associated with most weight gain?",
+    opts: ["Aripiprazole", "Risperidone", "Olanzapine"],
+    ans: 2,
+    expl: "Olanzapine (and clozapine) — weight gain and diabetes go hand in hand with these agents."
+  },
+  {
+    q: "All of the lab values may increase with acute liver injury except (hardest question)",
+    opts: ["AST", "Bilirubin", "Albumin", "PT"],
+    ans: 2,
+    expl: "Albumin DECREASES (or stays same initially) — 20-day half-life, so it takes a while to drop. AST rises first, bilirubin lags, PT rises (short half-life of clotting factors). Albumin is the answer because it doesn't INCREASE."
+  },
+  {
+    q: "Significant elevation is most commonly associated with cholestatic liver disease",
+    opts: ["ALT", "Unconjugated bilirubin", "Alkaline phosphatase"],
+    ans: 2,
+    expl: "Alkaline phosphatase — hallmark of cholestasis. ALT = hepatocellular. Unconjugated bilirubin = pre-hepatic (would need to be CONJUGATED for cholestatic)."
+  },
+  {
+    q: "Match the drug with its most commonly associated hepatic injury:\nA) APAP  B) Chlorpromazine  C) Methotrexate  D) Anabolic steroids\n1) Hepatocellular damage  2) Cholestatic  3) Fibrosis  4) Peliosis hepatis",
+    opts: [
+      "A-1, B-2, C-3, D-4",
+      "A-2, B-1, C-4, D-3",
+      "A-3, B-4, C-1, D-2",
+      "A-4, B-3, C-2, D-1"
+    ],
+    ans: 0,
+    expl: "APAP → hepatocellular necrosis. Chlorpromazine → cholestatic (estrogens too). Methotrexate → fibrosis. Anabolic steroids → peliosis hepatis (blood-filled cavities)."
+  },
+  {
+    q: "Match the hepatotoxic drug with antidote:\nA) APAP  B) Valproic acid  C) Methotrexate\n1) N-acetylcysteine  2) L-carnitine  3) Folic/folinic acid",
+    opts: [
+      "A-1, B-2, C-3",
+      "A-2, B-3, C-1",
+      "A-3, B-1, C-2",
+      "A-1, B-3, C-2"
+    ],
+    ans: 0,
+    expl: "APAP → NAC. Valproic acid → L-carnitine. Methotrexate → folic (prevention) / folinic (treatment / leucovorin rescue)."
+  },
+  {
+    q: "Older patients are at risk for hepatotoxicity with which medication?",
+    opts: ["Erythromycin", "INH", "Valproic acid"],
+    ans: 1,
+    expl: "INH hepatotoxicity risk increases with age. Erythromycin is more common in young. Valproic acid hepatotox is mostly pediatric."
+  },
+  {
+    q: "Malignant hepatic tumors are commonly seen in",
+    opts: ["Methotrexate", "Chlorpromazine", "Anabolic steroids", "APAP"],
+    ans: 2,
+    expl: "Anabolic steroids — associated with hepatic adenomas and hepatocellular carcinoma, plus peliosis hepatis."
+  },
+  {
+    q: "Acute liver toxicity associated with infusions of amiodarone are best managed by",
+    opts: [
+      "Administering NAC",
+      "Stopping infusion and changing to oral therapy",
+      "Administer folinic acid",
+      "Stopping amiodarone therapy completely and initiating verapamil"
+    ],
+    ans: 1,
+    expl: "The IV vehicle (polysorbate 80) causes the acute toxicity, not amiodarone itself. Switch to oral — the drug itself is fine."
+  },
+  {
+    q: "Statins can cause a variety of hepatic disorders. Which has the lowest incidence of hepatotoxicity?",
+    opts: ["Simvastatin", "Pravastatin", "Atorvastatin"],
+    ans: 1,
+    expl: "Pravastatin — hydrophilic, not extensively metabolized by CYP3A4, lowest hepatotoxicity risk."
+  },
+  {
+    q: "Which of the following is false regarding phenytoin-associated hepatotoxicity?",
+    opts: [
+      "PAH is often mediated by reactive arene oxide metabolite",
+      "Phenytoin toxicity usually presents with symptoms consistent with hypersensitivity reaction",
+      "Patients who develop PH dysfunction can be switched to carbamazepine without any further risk"
+    ],
+    ans: 2,
+    expl: "FALSE — Carbamazepine, phenytoin, and barbiturates all go through the SAME arene oxide pathway, so cross-reactivity is a major risk. Do not switch between them."
+  },
+  {
+    q: "Which agent can cause multiple hepatic toxicities including veno-occlusion, cholestasis, and tumors?",
+    opts: ["Methotrexate", "APAP", "Vitamin A", "Estrogens"],
+    ans: 3,
+    expl: "Estrogens — cholestasis, hepatic adenomas, Budd-Chiari/veno-occlusive disease."
+  },
+  {
+    q: "Eating polar bear liver will cause hepatotoxicity due to overexposure of",
+    opts: ["NAPQI", "Niacin", "Vitamin A", "Oxidative stress"],
+    ans: 2,
+    expl: "Vitamin A — polar bear liver contains toxic amounts. Classic hypervitaminosis A."
+  },
+  {
+    q: "Which of the following has the highest risk of drug-induced seizures (DIS)?",
+    opts: ["Ertapenem", "Meropenem", "Imipenem", "Benzathine penicillin G"],
+    ans: 2,
+    expl: "Imipenem — highest seizure risk among carbapenems due to GABA antagonism. Meropenem is the safer carbapenem."
+  },
+  {
+    q: "Risk factors for carbapenem induced seizures include all of the following except",
+    opts: [
+      "Pre-existing CNS abnormality",
+      "Using excessively high doses",
+      "Failing to adjust dose for diminished renal function",
+      "Younger age less than 35 years"
+    ],
+    ans: 3,
+    expl: "Older age is a risk factor, not younger. The other three are all risk factors."
+  },
+  {
+    q: "Which is true regarding corneal deposits from amiodarone?",
+    opts: [
+      "Relatively uncommon and rarely seen even after years of amiodarone use",
+      "Can cause significant visual loss including blurred vision and progress to macular edema",
+      "They are considered a greater threat to sight compared to drug-induced optic neuritis",
+      "They usually occur with high daily dose therapy"
+    ],
+    ans: 3,
+    expl: "Dose-related. Corneal deposits are common but typically benign — optic neuritis is the greater sight threat."
+  },
+  {
+    q: "Which of the following is true with regards to theophylline and seizure activity?",
+    opts: [
+      "Acute overdoses will generally occur with serum ranges of 15-20",
+      "Enzyme inducers may result in seizure activity in patients stabilized on therapeutic doses of theophylline",
+      "Theophylline induced seizures often present as sudden, severe, and often persistent"
+    ],
+    ans: 2,
+    expl: "Theophylline seizures are sudden, severe, refractory. Acute overdose seizures need levels 40+ (15-20 is therapeutic). Enzyme INHIBITORS (not inducers) cause the problem."
+  },
+  {
+    q: "Which antipsychotic has the highest potential for seizure activity and should be avoided in patients with a history of it and if used in high doses?",
+    opts: ["Fluphenazine", "Clozapine", "Risperidone", "Haloperidol"],
+    ans: 1,
+    expl: "Clozapine — highest seizure risk among antipsychotics, dose-dependent."
+  },
+  {
+    q: "Relative deficiency of B6 may be a risk factor for the development of peripheral neuropathy from what drug?",
+    opts: ["Metronidazole", "Phenytoin", "Ethambutol", "Isoniazid"],
+    ans: 3,
+    expl: "INH depletes pyridoxine (B6) → peripheral neuropathy. That's why B6 is co-administered with INH."
+  },
+  {
+    q: "Which of the following is the most significant risk factor associated with metronidazole-induced peripheral neuropathies?",
+    opts: [
+      "IV use vs oral therapy",
+      "Pregnancy",
+      "Prolonged use",
+      "Concomitant administration of at least one alcoholic beverage while on metronidazole therapy"
+    ],
+    ans: 2,
+    expl: "Prolonged/cumulative dose use. (One drink won't do it — you'd need many drinks for disulfiram-like reaction anyway.)"
+  },
+  {
+    q: "Patients develop tardive dyskinesia due to haloperidol. Which is the best approach to manage this adverse effect?",
+    opts: [
+      "Escalate dose of haloperidol until repetitive movements improve or stop",
+      "Administer IV Benadryl",
+      "Administer bromocriptine",
+      "Initiate valbenazine"
+    ],
+    ans: 3,
+    expl: "Valbenazine (VMAT2 inhibitor) is FDA-approved for tardive dyskinesia. TD is thought to involve dopamine receptor hypersensitivity — giving more dopamine agonist (bromocriptine) would worsen it."
+  },
+  {
+    q: "Drug-induced akathisia is associated with which of the following?",
+    opts: ["Fluphenazine", "Risperidone", "Fluoxetine", "Metoclopramide", "All of the above"],
+    ans: 4,
+    expl: "All cause akathisia — antipsychotics, SSRIs, and dopamine antagonists like metoclopramide."
+  },
+  {
+    q: "Drug-induced akathisia can be treated with all except",
+    opts: ["Benadryl", "Lorazepam", "Prochlorperazine", "Propranolol"],
+    ans: 2,
+    expl: "Prochlorperazine is a phenothiazine dopamine antagonist — it CAUSES akathisia, doesn't treat it. Benadryl, benzos, and propranolol are all treatments."
+  },
+  {
+    q: "Which analgesic is associated with the greatest incidence of drug-induced seizures when in therapeutic doses?",
+    opts: ["Tramadol", "OxyContin", "Naproxen", "Morphine"],
+    ans: 0,
+    expl: "Tramadol — well-known seizure risk even at therapeutic doses, especially with SSRIs or in seizure-prone patients."
+  },
+  {
+    q: "Drug-induced seizure disorders are most associated with which antiarrhythmic agents when administered by infusions?",
+    opts: ["Esmolol", "Amiodarone", "Lidocaine", "Procainamide"],
+    ans: 2,
+    expl: "Lidocaine — CNS toxicity with IV infusions, especially at high levels or with hepatic dysfunction."
+  },
+  {
+    q: "Anorexia nervosa is a contraindication for using this agent as it increases seizure activity",
+    opts: ["Bupropion", "Imipenem", "Lorazepam", "Isoniazid"],
+    ans: 0,
+    expl: "Bupropion — contraindicated in anorexia/bulimia and seizure disorders. Black box."
+  },
+  {
+    q: "Serotonin syndrome is associated with this medication when administered with sertraline",
+    opts: ["Tramadol", "Lorazepam", "Tadalafil", "Theophylline"],
+    ans: 0,
+    expl: "Tramadol has serotonergic activity (SNRI-like) → combined with SSRI = serotonin syndrome risk."
+  },
+  {
+    q: "Which of the following is false with regards to serotonin syndrome compared to NMS?",
+    opts: [
+      "Serotonin syndrome has faster onset than NMS",
+      "Serotonin syndrome is associated with greater mortality than NMS",
+      "Serotonin syndrome causes hyperreflexia/clonus while NMS causes rigidity",
+      "Serotonin syndrome resolves faster than NMS once offending agent is stopped"
+    ],
+    ans: 1,
+    expl: "FALSE — NMS has greater mortality than serotonin syndrome. SS usually has faster onset, faster resolution, and presents with hyperreflexia/clonus vs NMS lead-pipe rigidity."
+  },
+  {
+    q: "Cognitive impairments are associated with which of the following medications?",
+    opts: ["OxyContin", "Diazepam", "Diphenhydramine", "All of the above"],
+    ans: 3,
+    expl: "All three — opioids, benzos, and anticholinergics (diphenhydramine) all impair cognition, especially in older adults. Diphenhydramine is on the Beers list."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = new Array(questions.length).fill(false);
+
+const card = document.getElementById('card');
+const stats = document.getElementById('stats');
+const progress = document.getElementById('progress');
+
+function render() {
+  if (current >= questions.length) return finish();
+  const q = questions[current];
+  progress.style.width = ((current) / questions.length * 100) + '%';
+  stats.textContent = `Q ${current + 1} / ${questions.length} · Score: ${score}`;
+
+  card.innerHTML = `
+    <div class="qnum">Question ${current + 1}</div>
+    <div class="qtext">${escapeHtml(q.q)}</div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="nav">
+      <button class="nav-btn prev" id="prevBtn" ${current === 0 ? 'disabled' : ''}>← Previous</button>
+      <button class="nav-btn next" id="nextBtn" disabled>Next →</button>
+    </div>
+  `;
+
+  const optsDiv = document.getElementById('options');
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = opt;
+    btn.onclick = () => handleAnswer(i);
+    optsDiv.appendChild(btn);
+  });
+
+  document.getElementById('prevBtn').onclick = () => { current--; render(); };
+  document.getElementById('nextBtn').onclick = () => { current++; render(); };
+}
+
+function handleAnswer(i) {
+  const q = questions[current];
+  const buttons = document.querySelectorAll('.option');
+  buttons.forEach(b => b.disabled = true);
+
+  const correct = i === q.ans;
+  if (!answered[current]) {
+    if (correct) score++;
+    answered[current] = true;
+  }
+
+  buttons[i].classList.add(correct ? 'correct' : 'incorrect');
+  if (!correct) buttons[q.ans].classList.add('reveal');
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback show ' + (correct ? 'right' : 'wrong');
+  fb.innerHTML = `
+    <div class="feedback-title">${correct ? '✓ Correct' : '✗ Incorrect — Correct answer: ' + escapeHtml(q.opts[q.ans])}</div>
+    <div class="feedback-expl">${escapeHtml(q.expl)}</div>
+  `;
+
+  document.getElementById('nextBtn').disabled = false;
+  stats.textContent = `Q ${current + 1} / ${questions.length} · Score: ${score}`;
+}
+
+function finish() {
+  progress.style.width = '100%';
+  const pct = Math.round(score / questions.length * 100);
+  card.innerHTML = `
+    <div class="finish-screen">
+      <h2>Exam Complete</h2>
+      <div class="score">${score} / ${questions.length}</div>
+      <div style="font-size: 20px; color: #6b7280;">${pct}%</div>
+      <button class="restart" onclick="location.reload()">Restart Exam</button>
+    </div>
+  `;
+  stats.textContent = `Final: ${score} / ${questions.length}`;
+}
+
+function escapeHtml(s) {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+render();
+</script>
+</body>
+</html>
